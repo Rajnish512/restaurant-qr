@@ -37,15 +37,22 @@ class AppServiceProvider extends ServiceProvider
      */
     protected function configureRateLimiting(): void
     {
-        RateLimiter::for('table-orders', function (Request $request): array {
+        $token = function (Request $request): string {
             $table = $request->route('table');
-            $token = $table instanceof DiningTable ? $table->token : (string) $table;
 
-            return [
-                Limit::perMinute(6)->by('table:'.$token),
-                Limit::perMinute(60)->by('ip:'.$request->ip()),
-            ];
-        });
+            return $table instanceof DiningTable ? $table->token : (string) $table;
+        };
+
+        RateLimiter::for('table-orders', fn (Request $request): array => [
+            Limit::perMinute(6)->by('orders-table:'.$token($request)),
+            Limit::perMinute(60)->by('orders-ip:'.$request->ip()),
+        ]);
+
+        // "Call waiter" and "Ask for the bill" taps, counted apart from orders.
+        RateLimiter::for('table-requests', fn (Request $request): array => [
+            Limit::perMinute(5)->by('requests-table:'.$token($request)),
+            Limit::perMinute(30)->by('requests-ip:'.$request->ip()),
+        ]);
     }
 
     /**

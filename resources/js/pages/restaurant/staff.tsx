@@ -1,7 +1,19 @@
-import { Head, Link, router, useForm, usePoll } from '@inertiajs/react';
-import { Download, LogOut, QrCode, RefreshCw, Utensils } from 'lucide-react';
+import { Link, router, useForm, usePoll } from '@inertiajs/react';
+import {
+    Download,
+    HandPlatter,
+    QrCode,
+    ReceiptText,
+    RefreshCw,
+} from 'lucide-react';
 import QRCode from 'qrcode';
 import { useState } from 'react';
+import {
+    requestLabels,
+    StaffShell,
+    timeAgo,
+    useServiceAlerts,
+} from '@/components/restaurant/staff-shell';
 import { formatMoney } from './money';
 
 type Table = { id: number; name: string; url: string };
@@ -15,37 +27,52 @@ type Order = {
     created_at: string;
     items: { name: string; quantity: number }[];
 };
-function timeAgo(timestamp: string, locale: string) {
-    const minutes = Math.max(
-        0,
-        Math.round((Date.now() - new Date(timestamp).getTime()) / 60000),
-    );
-    if (minutes < 1) return 'Just now';
-    const format = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
-    return minutes < 60
-        ? format.format(-minutes, 'minute')
-        : format.format(-Math.floor(minutes / 60), 'hour');
-}
 type Orders = {
     data: Order[];
     prev_page_url: string | null;
     next_page_url: string | null;
 };
+export type ServiceRequest = {
+    id: number;
+    type: string;
+    table: string;
+    created_at: string;
+};
+type Summary = {
+    orders: number;
+    revenue: number;
+    average: number;
+    cancelled: number;
+    top_dishes: { name: string; quantity: number; revenue: number }[];
+};
 
 export default function Staff({
     orders,
     tables,
+    requests,
+    summary,
+    currency,
     locale,
 }: {
     orders: Orders;
     tables: Table[];
+    requests: ServiceRequest[];
+    summary: Summary;
+    currency: string;
     locale: string;
 }) {
-    usePoll(10000, { only: ['orders'] });
+    usePoll(10000, { only: ['orders', 'requests', 'summary'] });
+    const alerts = useServiceAlerts([
+        ...orders.data
+            .filter((order) => order.status === 'received')
+            .map((order) => 'o' + order.id),
+        ...requests.map((request) => 'r' + request.id),
+    ]);
     const form = useForm({ name: '' });
     const [qr, setQr] = useState<{ table: Table; image: string } | null>(null);
     const [qrError, setQrError] = useState('');
     const [updating, setUpdating] = useState<number | null>(null);
+    const money = (amount: number) => formatMoney(amount, currency, locale);
 
     async function showCode(table: Table) {
         setQr(null);
@@ -98,29 +125,105 @@ export default function Staff({
         );
     }
 
+    function resolve(request: ServiceRequest) {
+        router.patch(
+            '/staff/requests/' + request.id,
+            {},
+            { preserveScroll: true },
+        );
+    }
+
     return (
-        <div className="restaurant">
-            <Head title="Restaurant staff" />
-            <header className="restaurant-header">
-                <div className="restaurant-wrap header-inner">
-                    <Link href="/" className="wordmark">
-                        <span className="brand-icon">
-                            <Utensils size={20} />
-                        </span>
-                        Restaurant staff
-                    </Link>
-                    <Link
-                        className="staff-link"
-                        href="/logout"
-                        method="post"
-                        as="button"
-                    >
-                        <LogOut size={16} /> Sign out
-                    </Link>
-                </div>
-            </header>
+        <StaffShell title="Orders" section="orders" alerts={alerts}>
             <main className="restaurant-wrap staff-main">
                 <h1>Service dashboard</h1>
+
+                <section
+                    className="staff-card summary-card"
+                    aria-labelledby="today-title"
+                >
+                    <h2 id="today-title">Today</h2>
+                    <dl className="summary-stats">
+                        <div>
+                            <dt>Orders</dt>
+                            <dd>{summary.orders}</dd>
+                        </div>
+                        <div>
+                            <dt>Revenue</dt>
+                            <dd>{money(summary.revenue)}</dd>
+                        </div>
+                        <div>
+                            <dt>Average order</dt>
+                            <dd>{money(summary.average)}</dd>
+                        </div>
+                        <div>
+                            <dt>Cancelled</dt>
+                            <dd>{summary.cancelled}</dd>
+                        </div>
+                    </dl>
+                    {summary.top_dishes.length > 0 ? (
+                        <>
+                            <h3>Best sellers</h3>
+                            <ol className="top-dishes">
+                                {summary.top_dishes.map((dish) => (
+                                    <li key={dish.name}>
+                                        <span>{dish.name}</span>
+                                        <span className="payment-note">
+                                            {dish.quantity} sold ·{' '}
+                                            {money(dish.revenue)}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ol>
+                        </>
+                    ) : (
+                        <p className="payment-note">
+                            No orders yet today. Cancelled orders don't count
+                            toward revenue.
+                        </p>
+                    )}
+                </section>
+
+                {requests.length > 0 && (
+                    <section
+                        className="staff-card requests-card"
+                        aria-labelledby="requests-title"
+                    >
+                        <h2 id="requests-title">Tables waiting</h2>
+                        <ul className="cart-lines">
+                            {requests.map((request) => (
+                                <li key={request.id}>
+                                    <span className="request-line">
+                                        {request.type === 'bill' ? (
+                                            <ReceiptText size={19} />
+                                        ) : (
+                                            <HandPlatter size={19} />
+                                        )}
+                                        <strong>{request.table}</strong>{' '}
+                                        {requestLabels[request.type] ??
+                                            request.type}
+                                        <time
+                                            className="payment-note"
+                                            dateTime={request.created_at}
+                                        >
+                                            {timeAgo(
+                                                request.created_at,
+                                                locale,
+                                            )}
+                                        </time>
+                                    </span>
+                                    <button
+                                        className="add-button"
+                                        onClick={() => resolve(request)}
+                                    >
+                                        Done
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
+
                 <div className="staff-grid">
                     <section className="staff-card">
                         <h2>Orders</h2>
@@ -317,6 +420,6 @@ export default function Staff({
                     </section>
                 </div>
             </main>
-        </div>
+        </StaffShell>
     );
 }

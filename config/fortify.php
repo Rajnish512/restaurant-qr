@@ -167,9 +167,7 @@ return [
     */
 
     'features' => [
-        /* @chisel-registration */
-        Features::registration(),
-        /* @end-chisel-registration */
+        // Public sign-up is off: staff accounts are created with `php artisan restaurant:staff`.
         Features::resetPasswords(),
         /* @chisel-email-verification */
         Features::emailVerification(),

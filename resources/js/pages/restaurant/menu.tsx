@@ -2,10 +2,12 @@ import { Head, Link, router } from '@inertiajs/react';
 import {
     Check,
     Coffee,
+    HandPlatter,
     MapPin,
     Minus,
     Pizza,
     Plus,
+    ReceiptText,
     Search,
     ShoppingBag,
     Utensils,
@@ -20,8 +22,14 @@ type Item = {
     description: string;
     category: string;
     price: number;
-    image: string;
+    image: string | null;
     tag: string | null;
+    sold_out: boolean;
+};
+type ServiceType = 'waiter' | 'bill';
+const serviceSent: Record<ServiceType, string> = {
+    waiter: 'Your server has been told and will be with you shortly.',
+    bill: 'Your server will bring the bill shortly.',
 };
 type Table = { name: string; token: string };
 type Restaurant = {
@@ -77,6 +85,25 @@ export default function Menu({
     const dialog = useRef<HTMLDialogElement>(null);
     const cartKey = table ? 'restaurant-cart-' + table.token : null;
     const [loadedKey, setLoadedKey] = useState<string | null>(null);
+    const [service, setService] = useState<{
+        type: ServiceType;
+        status: 'sending' | 'sent';
+    } | null>(null);
+
+    function requestService(type: ServiceType) {
+        if (!table || service?.status === 'sending') return;
+        router.post(
+            '/table/' + table.token + '/requests',
+            { type },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onStart: () => setService({ type, status: 'sending' }),
+                onSuccess: () => setService({ type, status: 'sent' }),
+                onError: () => setService(null),
+            },
+        );
+    }
 
     useEffect(() => {
         if (!cartKey || loadedKey === cartKey) return;
@@ -87,6 +114,7 @@ export default function Menu({
         // Keep only dishes still on the menu, with a quantity the server accepts.
         const saved: Record<string, number> = {};
         for (const item of restaurant.items) {
+            if (item.sold_out) continue;
             const quantity = stored[item.id];
             if (
                 typeof quantity === 'number' &&
@@ -123,7 +151,10 @@ export default function Menu({
                 .toLowerCase()
                 .includes(search.trim().toLowerCase()),
     );
-    const lines = restaurant.items.filter((item) => cart[item.id] > 0);
+    // Sold-out dishes drop out of the order but stay saved, in case they come back.
+    const lines = restaurant.items.filter(
+        (item) => !item.sold_out && cart[item.id] > 0,
+    );
     const count = lines.reduce((sum, item) => sum + cart[item.id], 0);
     const total = lines.reduce(
         (sum, item) => sum + item.price * cart[item.id],
@@ -242,6 +273,31 @@ export default function Menu({
                         </a>
                     </div>
                 </section>
+                {table && (
+                    <section
+                        className="service-bar"
+                        aria-label="Ask for service"
+                    >
+                        <button
+                            className="staff-link"
+                            disabled={service?.status === 'sending'}
+                            onClick={() => requestService('waiter')}
+                        >
+                            <HandPlatter size={17} /> Call waiter
+                        </button>
+                        <button
+                            className="staff-link"
+                            disabled={service?.status === 'sending'}
+                            onClick={() => requestService('bill')}
+                        >
+                            <ReceiptText size={17} /> Ask for the bill
+                        </button>
+                        <p role="status" className="payment-note">
+                            {service?.status === 'sent' &&
+                                serviceSent[service.type]}
+                        </p>
+                    </section>
+                )}
                 <section
                     id="menu"
                     className="menu-section"
@@ -297,13 +353,24 @@ export default function Menu({
                     )}
                     <div className="menu-grid">
                         {visible.map((item) => (
-                            <article className="dish" key={item.id}>
+                            <article
+                                className={
+                                    'dish' + (item.sold_out ? ' sold-out' : '')
+                                }
+                                key={item.id}
+                            >
                                 <div className="dish-photo">
-                                    <img
-                                        alt=""
-                                        src={item.image}
-                                        loading="lazy"
-                                    />
+                                    {item.image ? (
+                                        <img
+                                            alt=""
+                                            src={item.image}
+                                            loading="lazy"
+                                        />
+                                    ) : (
+                                        <span className="dish-photo-empty">
+                                            <Utensils size={30} />
+                                        </span>
+                                    )}
                                     {item.tag && (
                                         <span className="dish-tag">
                                             {item.tag}
@@ -318,7 +385,12 @@ export default function Menu({
                                     <p>{item.description}</p>
                                     <div className="dish-bottom">
                                         <strong>{money(item.price)}</strong>
-                                        {table &&
+                                        {item.sold_out ? (
+                                            <span className="sold-out-label">
+                                                Sold out
+                                            </span>
+                                        ) : (
+                                            table &&
                                             (cart[item.id] > 0 ? (
                                                 <div className="stepper">
                                                     <button
@@ -365,7 +437,8 @@ export default function Menu({
                                                 >
                                                     <Plus size={19} /> Add
                                                 </button>
-                                            ))}
+                                            ))
+                                        )}
                                     </div>
                                 </div>
                             </article>

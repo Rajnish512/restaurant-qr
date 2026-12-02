@@ -9,6 +9,10 @@ return [
     'description' => 'Seasonal plates, house-made pasta, and a little something sweet.',
     'currency' => env('RESTAURANT_CURRENCY', 'INR'),
     'locale' => env('RESTAURANT_LOCALE', 'en-IN'),
+    // Used to decide where "today" starts and ends in the daily summary.
+    'timezone' => env('RESTAURANT_TIMEZONE', 'Asia/Kolkata'),
+    // Daily database backups kept in storage/app/backups.
+    'backups_to_keep' => (int) env('RESTAURANT_BACKUPS_TO_KEEP', 14),
     'categories' => [
         'small' => 'Small plates',
         'pasta' => 'Pasta',
@@ -16,7 +20,9 @@ return [
         'dessert' => 'Dessert',
         'drinks' => 'Drinks',
     ],
-    // Prices are in hundredths of the configured currency. Keep item IDs stable.
+    // Starter menu, copied into the database the first time migrations run.
+    // After that, staff edit dishes at /staff/menu and changes here are ignored.
+    // Prices are in hundredths of the configured currency.
     'items' => [
         ['id' => 'burrata', 'name' => 'Burrata & blistered tomatoes', 'category' => 'small', 'description' => 'Creamy burrata, warm cherry tomatoes, basil oil, and grilled sourdough.', 'price' => 44500, 'image' => '/menu/burrata.webp', 'tag' => 'Vegetarian'],
         ['id' => 'rigatoni', 'name' => 'Spicy vodka rigatoni', 'category' => 'pasta', 'description' => 'House rigatoni in a silky tomato cream sauce with Calabrian chili.', 'price' => 49500, 'image' => '/menu/rigatoni.webp', 'tag' => 'Spicy'],

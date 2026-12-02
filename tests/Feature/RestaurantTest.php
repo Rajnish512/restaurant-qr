@@ -54,17 +54,15 @@ class RestaurantTest extends TestCase
 
     public function test_menu_only_sends_public_settings(): void
     {
-        config([
-            'restaurant.secret_key' => 'do-not-leak',
-            'restaurant.items.0.cost_price' => 123,
-        ]);
+        config(['restaurant.secret_key' => 'do-not-leak']);
 
         $this->get('/')->assertInertia(fn (Assert $page) => $page
             ->component('restaurant/menu')
             ->has('restaurant.name')
-            ->has('restaurant.items.0.price')
+            ->has('restaurant.items.0', fn (Assert $item) => $item
+                ->hasAll(['id', 'name', 'category', 'description', 'price', 'image', 'tag', 'sold_out']))
             ->missing('restaurant.secret_key')
-            ->missing('restaurant.items.0.cost_price'));
+            ->missing('restaurant.backups_to_keep'));
     }
 
     public function test_staff_can_create_tables_and_update_order_status(): void
