@@ -82,6 +82,14 @@ class MenuItemController extends Controller
     /**
      * @return array<string, mixed>
      */
+    /** The public demo keeps to the bundled photos, so visitors can't publish their own images. */
+    private function noUploadsInDemo(string $attribute, mixed $value, \Closure $fail): void
+    {
+        if (config('restaurant.demo')) {
+            $fail('Photo uploads are turned off in the demo. Everything else on this page works.');
+        }
+    }
+
     private function validated(Request $request): array
     {
         $data = $request->validate([
@@ -91,7 +99,7 @@ class MenuItemController extends Controller
             // Staff type the price in normal units (e.g. 445 or 445.50); it is stored in hundredths.
             'price' => ['required', 'numeric', 'min:0', 'max:1000000', 'decimal:0,2'],
             'tag' => ['nullable', 'string', 'max:30'],
-            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096', $this->noUploadsInDemo(...)],
         ], [
             'price.decimal' => 'Use at most two decimal places for the price.',
             'photo.max' => 'The photo must be 4 MB or smaller.',

@@ -62,8 +62,9 @@ class AppServiceProvider extends ServiceProvider
     {
         Date::use(CarbonImmutable::class);
 
+        // The public demo wipes and reseeds itself nightly, so it needs migrate:fresh.
         DB::prohibitDestructiveCommands(
-            app()->isProduction(),
+            app()->isProduction() && ! config('restaurant.demo'),
         );
 
         Password::defaults(fn (): ?Password => app()->isProduction()

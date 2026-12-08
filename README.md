@@ -1,5 +1,7 @@
 # Restaurant QR menu and ordering
 
+**Live demo:** https://restaurant.mishradigitalsolutions.com (staff sign-in: `staff@saffron.demo` / `saffron-demo`). The demo uses fictional data and resets every night.
+
 A reusable, single-location dine-in template based on the official Laravel 13 React starter kit. It uses Inertia 3, React 19, TypeScript, Tailwind CSS 4, and SQLite by default.
 
 Guests scan a table-specific QR code, browse or search the menu, and place an order with an optional kitchen note. They can also call their server or ask for the bill. The receipt follows the order through service. Guests pay their server at the table.

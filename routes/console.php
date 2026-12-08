@@ -2,6 +2,7 @@
 
 use App\Models\DiningTable;
 use App\Models\User;
+use Database\Seeders\DemoSeeder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -68,7 +69,28 @@ Artisan::command('restaurant:backup', function (): int {
 })->purpose('Save a copy of the database to storage/app/backups');
 
 // Runs daily at 03:00 restaurant time once the scheduler is set up (see README).
-Schedule::command('restaurant:backup')->dailyAt('03:00')->timezone(config('restaurant.timezone'));
+// Closures run inside the scheduler's own process; some shared hosts disable
+// proc_open, which Schedule::command() needs to start a separate artisan.
+Schedule::call(fn () => Artisan::call('restaurant:backup'))
+    ->name('restaurant:backup')->dailyAt('03:00')->timezone(config('restaurant.timezone'));
+
+Artisan::command('restaurant:demo-reset', function (): int {
+    if (! config('restaurant.demo')) {
+        $this->error('Only runs when RESTAURANT_DEMO=true.');
+
+        return 1;
+    }
+
+    $this->call('migrate:fresh', ['--force' => true]);
+    $this->call('db:seed', ['--class' => DemoSeeder::class, '--force' => true]);
+    $this->info('Demo data reset.');
+
+    return 0;
+})->purpose('Wipe and reseed the public demo (RESTAURANT_DEMO=true only)');
+
+Schedule::call(fn () => Artisan::call('restaurant:demo-reset'))
+    ->name('restaurant:demo-reset')->dailyAt('03:30')->timezone(config('restaurant.timezone'))
+    ->when(fn () => (bool) config('restaurant.demo'));
 
 Artisan::command('restaurant:demo', function (): void {
     if (! app()->environment('local')) {

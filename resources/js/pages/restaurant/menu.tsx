@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     Check,
     Coffee,
@@ -75,6 +75,9 @@ export default function Menu({
     restaurant: Restaurant;
     table: Table | null;
 }) {
+    const demoTable =
+        (usePage().props.demo as { table?: string | null } | null)?.table ??
+        null;
     const [category, setCategory] = useState('');
     const [search, setSearch] = useState('');
     const [cart, setCart] = useState<Record<string, number>>({});
@@ -345,7 +348,19 @@ export default function Menu({
                             },
                         )}
                     </div>
-                    {!table && (
+                    {!table && demoTable && (
+                        <p className="scan-note">
+                            <MapPin size={16} className="shrink-0" />
+                            <span>
+                                Demo: guests scan a QR code at their table.{' '}
+                                <a href={'/table/' + demoTable}>
+                                    Open Table 1 to try ordering
+                                </a>{' '}
+                                or <a href="/login">see the staff side</a>.
+                            </span>
+                        </p>
+                    )}
+                    {!table && !demoTable && (
                         <p className="scan-note">
                             <MapPin size={16} /> Scan the QR code at your table
                             to place an order.

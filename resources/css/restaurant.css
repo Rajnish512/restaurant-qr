@@ -256,6 +256,12 @@
     color: #424537;
     font-size: 0.9rem;
 }
+.scan-note a {
+    color: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
 .menu-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -928,4 +934,36 @@
 .menu-group .staff-actions {
     flex-wrap: nowrap;
     margin: 0 0 0 auto;
+}
+
+/* Very small phones (320-400px): keep the brand and all header buttons on screen. */
+@media (max-width: 400px) {
+    .header-actions {
+        gap: 4px;
+    }
+    .header-actions .staff-link {
+        min-height: 40px;
+        padding: 8px 10px;
+    }
+    .wordmark {
+        gap: 8px;
+    }
+    .brand-icon {
+        width: 32px;
+        height: 32px;
+    }
+    /* The icon alone is enough beside five buttons. */
+    .staff-wordmark {
+        display: none;
+    }
+    .summary-stats dd {
+        font-size: 1.05rem;
+        white-space: nowrap;
+    }
+    /* Dish and figures on separate lines rather than overlapping. */
+    .top-dishes li span + span {
+        float: none;
+        display: block;
+        text-align: right;
+    }
 }

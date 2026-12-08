@@ -18,9 +18,10 @@ import PasskeyVerify from '@/components/passkey-verify';
 type Props = {
     status?: string;
     canResetPassword: boolean;
+    demoLogin?: { email: string; password: string } | null;
 };
 
-export default function Login({ status, canResetPassword }: Props) {
+export default function Login({ status, canResetPassword, demoLogin }: Props) {
     return (
         <>
             <Head title="Log in" />
@@ -48,6 +49,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                     tabIndex={1}
                                     autoComplete="email"
                                     placeholder="email@example.com"
+                                    defaultValue={demoLogin?.email}
                                 />
                                 <InputError message={errors.email} />
                             </div>
@@ -72,6 +74,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                     tabIndex={2}
                                     autoComplete="current-password"
                                     placeholder="Password"
+                                    defaultValue={demoLogin?.password}
                                 />
                                 <InputError message={errors.password} />
                             </div>
@@ -99,6 +102,23 @@ export default function Login({ status, canResetPassword }: Props) {
                     </>
                 )}
             </Form>
+
+            {demoLogin && (
+                <div className="rounded-lg border bg-muted/50 p-3 text-center text-sm text-muted-foreground">
+                    Demo restaurant: the staff login{' '}
+                    <span className="font-medium text-foreground">
+                        {demoLogin.email}
+                    </span>{' '}
+                    /{' '}
+                    <span className="font-medium text-foreground">
+                        {demoLogin.password}
+                    </span>{' '}
+                    is filled in. Demo data resets every night.
+                    <div className="mt-2">
+                        <TextLink href="/">Back to the menu</TextLink>
+                    </div>
+                </div>
+            )}
 
             {status && (
                 <div className="mb-4 text-center text-sm font-medium text-green-600">

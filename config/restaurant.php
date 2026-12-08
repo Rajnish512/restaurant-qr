@@ -13,6 +13,14 @@ return [
     'timezone' => env('RESTAURANT_TIMEZONE', 'Asia/Kolkata'),
     // Daily database backups kept in storage/app/backups.
     'backups_to_keep' => (int) env('RESTAURANT_BACKUPS_TO_KEEP', 14),
+    // Public portfolio demo: shows a staff login on the sign-in page, opens a
+    // sample table from the menu, turns off photo uploads and account changes,
+    // and lets `restaurant:demo-reset` wipe and reseed the data every night.
+    'demo' => (bool) env('RESTAURANT_DEMO', false),
+    'demo_login' => [
+        'email' => env('RESTAURANT_DEMO_EMAIL', 'staff@saffron.demo'),
+        'password' => env('RESTAURANT_DEMO_PASSWORD', 'saffron-demo'),
+    ],
     'categories' => [
         'small' => 'Small plates',
         'pasta' => 'Pasta',
