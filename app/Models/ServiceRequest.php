@@ -23,6 +23,7 @@ class ServiceRequest extends Model
         return ['resolved_at' => 'datetime'];
     }
 
+    /** @return BelongsTo<DiningTable, $this> */
     public function diningTable(): BelongsTo
     {
         return $this->belongsTo(DiningTable::class);

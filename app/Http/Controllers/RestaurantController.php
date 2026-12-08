@@ -62,7 +62,10 @@ class RestaurantController extends Controller
             'note.max' => 'Please keep the kitchen note under 400 characters.',
         ]);
 
-        $items = collect($data['items'])->map(function (array $line) use ($menu) {
+        /** @var list<array{id: string, quantity: int|string}> $lines shape guaranteed by the rules above */
+        $lines = $data['items'];
+
+        $items = collect($lines)->map(function (array $line) use ($menu) {
             /** @var MenuItem $item */
             $item = $menu->get($line['id']);
 
@@ -154,7 +157,7 @@ class RestaurantController extends Controller
     }
 
     /**
-     * @return Collection<int, array<string, mixed>>
+     * @return Collection<int, array{id: int, type: string, table: string, created_at: string|null}>
      */
     private function openRequests(): Collection
     {
@@ -218,11 +221,12 @@ class RestaurantController extends Controller
     public function status(Request $request, DineInOrder $order): RedirectResponse
     {
         $data = $request->validate(['status' => ['required', Rule::in(['preparing', 'served', 'cancelled'])]]);
-        $previous = match ($data['status']) {
+        // Each new status may only follow these earlier ones.
+        $previous = [
             'preparing' => ['received'],
             'served' => ['preparing'],
             'cancelled' => ['received', 'preparing'],
-        };
+        ][$data['status']];
 
         DineInOrder::whereKey($order->id)->whereIn('status', $previous)->update(['status' => $data['status']]);
 

@@ -36,8 +36,13 @@ class MenuItem extends Model
         $categories = array_keys(config('restaurant.categories', []));
 
         if ($categories !== []) {
-            $cases = collect($categories)->map(fn (string $key, int $index) => 'WHEN ? THEN '.$index)->implode(' ');
-            $query->orderByRaw('CASE category '.$cases.' ELSE '.count($categories).' END', $categories);
+            $bindings = [];
+            foreach ($categories as $position => $category) {
+                array_push($bindings, $category, $position);
+            }
+            $bindings[] = count($categories);
+
+            $query->orderByRaw('CASE category '.str_repeat('WHEN ? THEN ? ', count($categories)).'ELSE ? END', $bindings);
         }
 
         $query->orderBy('sort_order')->orderBy('id');

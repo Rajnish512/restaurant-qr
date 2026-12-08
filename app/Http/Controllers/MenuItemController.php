@@ -90,6 +90,9 @@ class MenuItemController extends Controller
         }
     }
 
+    /**
+     * @return array{name: string, category: string, description: string, price: int, tag: string|null}
+     */
     private function validated(Request $request): array
     {
         $data = $request->validate([
